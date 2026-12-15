@@ -12,21 +12,20 @@ Uploads go to [Anka Build Cloud](https://plugins.jetbrains.com/plugin/33114-anka
 
 ### Release steps
 
-1. Bump the plugin version on `edge`:
-   ```bash
-   ./scripts/bump-version.sh <new-version>
-   # Example: ./scripts/bump-version.sh 1.12.0
-   ```
-   Commit and push the version bump to `edge`.
-2. Confirm that `CI / Test`, `CI / Checkstyle`, and `CI / SpotBugs` pass on `edge`.
-3. Open the Jenkins job [`teamcity-plugin`](https://jenkins.veertu.com/job/teamcity-plugin/) (fixed to `teamcity-wrapper` `edge`, root `Jenkinsfile`), select **Build with Parameters**, check **`PUBLISH_RELEASE`**, and start the build.
-4. After all live tests pass, Jenkins will:
+1. Confirm that `CI / Test`, `CI / Checkstyle`, and `CI / SpotBugs` pass on the plugin `edge` commit you want to release.
+2. Open the Jenkins job [`teamcity-plugin`](https://jenkins.veertu.com/job/teamcity-plugin/) (fixed to `teamcity-wrapper` `edge`, root `Jenkinsfile`), select **Build with Parameters**, set **`RELEASE_VERSION`** to the new version (`1.12.2` or `v1.12.2`), check **`PUBLISH_RELEASE`**, and start the build.
+3. Before the live tests, Jenkins will:
    - Check out the latest `teamcity-anka-cloud` `edge` commit after the wrapper checkout
-   - Read the version from `teamcity-anka-cloud/pom.xml` on that commit
-   - Verify that `teamcity-anka-cloud` `HEAD` matches `origin/edge` and that tag `vX.X.X` does not already exist
-   - Create and push annotated tag `vX.X.X`
+   - Reject the build if tag `vX.X.X` already exists
+   - Write `RELEASE_VERSION` into `pom.xml`, `server/pom.xml`, `agent/pom.xml`, `common/pom.xml`, `build/pom.xml`, `teamcity-plugin.xml`, and `README.md`
+   - Commit `Bump version to X.Y.Z` and push it to plugin `edge`
+4. After all live tests pass, Jenkins will:
+   - Verify that `teamcity-anka-cloud` `HEAD` matches `origin/edge` and that tag `vX.X.X` still does not exist
+   - Create and push annotated tag `vX.X.X` on that version commit
    - Publish a GitHub Release `vX.X.X` with `target/anka-build-cloud-teamcity-plugin-X.X.X.zip`
    - Upload the same zip to JetBrains Marketplace (Stable)
+
+If the tests fail, the version commit is already on `edge` and the tag is not. Re-run the same `RELEASE_VERSION`. The bump is skipped, the tests run again, and a passing run publishes that commit. Do not pick a new version unless you mean to publish that new version.
 
 ## Manual fallback
 
@@ -45,8 +44,7 @@ Uploads go to [Anka Build Cloud](https://plugins.jetbrains.com/plugin/33114-anka
 The default branch is `edge`. Releases do not use `release/vX.Y.Z` branches. Follow the Preferred section.
 
 1. Required checks must be green on the `edge` commit: `CI / Test`, `CI / Checkstyle`, `CI / SpotBugs`. `ci.yml` runs on pull requests and on push to `edge`.
-2. Next security version is the latest release tag plus one patch.
-3. Run `./scripts/bump-version.sh X.Y.Z`, commit, and push to `edge`.
-4. Trigger Jenkins job `teamcity-plugin` with `PUBLISH_RELEASE=true`. Jenkins checks out plugin `edge` itself.
-5. Wait until the build finishes. On failure, stop and do not trigger again in the same run.
-6. Jenkins uses the configured `engineering-manager-github-app` and `jetbrains-marketplace-token` credentials. Never paste tokens into logs or commits.
+2. Next security version is the latest release tag plus one patch. Put that value in `RELEASE_VERSION`.
+3. Trigger Jenkins job `teamcity-plugin` with `PUBLISH_RELEASE=true` and `RELEASE_VERSION=X.Y.Z`. Jenkins checks out plugin `edge`, commits that version, tests, then publishes.
+4. Wait until the build finishes. If it fails after the version commit, re-run the same `RELEASE_VERSION`. Do not start a second version in the same attempt.
+5. Jenkins uses the configured `engineering-manager-github-app` and `jetbrains-marketplace-token` credentials. Never paste tokens into logs or commits.
