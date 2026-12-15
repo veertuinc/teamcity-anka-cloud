@@ -19,10 +19,10 @@ Uploads go to [Anka Build Cloud](https://plugins.jetbrains.com/plugin/33114-anka
    ```
    Commit and push the version bump to `edge`.
 2. Confirm that `CI / Test`, `CI / Checkstyle`, and `CI / SpotBugs` pass on `edge`.
-3. Update the `teamcity-anka-cloud` submodule pointer in `veertuinc/teamcity-wrapper` on `edge` and push.
-4. Open the Jenkins job [`teamcity-plugin`](https://jenkins.veertu.com/job/teamcity-plugin/) (fixed to `teamcity-wrapper` `edge`, root `Jenkinsfile`), select **Build with Parameters**, check **`PUBLISH_RELEASE`**, and start the build.
-5. After all live tests pass, Jenkins will:
-   - Read the version from `teamcity-anka-cloud/pom.xml` on `edge`
+3. Open the Jenkins job [`teamcity-plugin`](https://jenkins.veertu.com/job/teamcity-plugin/) (fixed to `teamcity-wrapper` `edge`, root `Jenkinsfile`), select **Build with Parameters**, check **`PUBLISH_RELEASE`**, and start the build.
+4. After all live tests pass, Jenkins will:
+   - Check out the latest `teamcity-anka-cloud` `edge` commit after the wrapper checkout
+   - Read the version from `teamcity-anka-cloud/pom.xml` on that commit
    - Verify that `teamcity-anka-cloud` `HEAD` matches `origin/edge` and that tag `vX.X.X` does not already exist
    - Create and push annotated tag `vX.X.X`
    - Publish a GitHub Release `vX.X.X` with `target/anka-build-cloud-teamcity-plugin-X.X.X.zip`
@@ -47,7 +47,6 @@ The default branch is `edge`. Releases do not use `release/vX.Y.Z` branches. Fol
 1. Required checks must be green on the `edge` commit: `CI / Test`, `CI / Checkstyle`, `CI / SpotBugs`. `ci.yml` runs on pull requests and on push to `edge`.
 2. Next security version is the latest release tag plus one patch.
 3. Run `./scripts/bump-version.sh X.Y.Z`, commit, and push to `edge`.
-4. Update the `teamcity-anka-cloud` submodule in `veertuinc/teamcity-wrapper` on `edge` and push.
-5. Trigger Jenkins job `teamcity-plugin` with `PUBLISH_RELEASE=true`.
-6. Wait until the build finishes. On failure, stop and do not trigger again in the same run.
-7. Jenkins uses the configured `engineering-manager-github-app` and `jetbrains-marketplace-token` credentials. Never paste tokens into logs or commits.
+4. Trigger Jenkins job `teamcity-plugin` with `PUBLISH_RELEASE=true`. Jenkins checks out plugin `edge` itself.
+5. Wait until the build finishes. On failure, stop and do not trigger again in the same run.
+6. Jenkins uses the configured `engineering-manager-github-app` and `jetbrains-marketplace-token` credentials. Never paste tokens into logs or commits.
